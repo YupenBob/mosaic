@@ -579,7 +579,10 @@ export default async function renderEditor(signal) {
               </div>
             </div>
             <textarea id="fm-body" spellcheck="false" aria-label="${t('editor.body')}" style="display:none">${escHtml(body)}</textarea>
-            <div id="fm-blocks" class="fm-blocks" aria-label="${t('editor.body')}"></div>
+            <!-- aria-label carries no weight on a div with no role: axe reports
+                 aria-prohibited-attr. The container is a grouping wrapper, not
+                 a control, so it gets the role that actually supports a name. -->
+            <div id="fm-blocks" class="fm-blocks" role="group" aria-label="${t('editor.body')}"></div>
             <p class="placeholder-hint" id="placeholder-hint"><i class="ri-drag-drop-line"></i> ${t('editor.placeholderHint')}</p>
             <div class="markdown-preview hidden" id="fm-preview"></div>
           </div>
