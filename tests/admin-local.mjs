@@ -12,7 +12,8 @@ stageAdmin(path.join(ROOT, 'cloud-admin'), path.join(staged, 'dist'), staged);
 const server = await serveDirectory(path.join(staged, 'dist'));
 const browser = await chromium.launch({ headless: true });
 const requests = [],
-  errors = [];
+  errors = [],
+  needsReview = new Map();
 let savedPost = null;
 const config = normalizeConfig({
   title: 'Fixture',
@@ -384,25 +385,52 @@ try {
         });
       }
       await page.addScriptTag({ path: path.join(ROOT, 'node_modules/axe-core/axe.min.js') });
-      const violations = await page.evaluate(async () =>
-        (await window.axe.run(document)).violations.map((item) => ({
-          id: item.id,
-          impact: item.impact,
-          targets: item.nodes.map((node) => node.target),
-          // Only real cost is asserted: nodes axe marks as needing review are
-          // candidates the engine cannot decide itself, and newer engines add
-          // them to rules that used to report nothing.
-          needsReview: item.nodes.filter((node) =>
-            node.any.concat(node.all, node.none).some((check) => check.result === 'incomplete'),
-          ).length,
-          detail: item.nodes.map((node) => node.failureSummary),
-        })),
-      );
-      assert.deepEqual(violations, [], `${theme} / ${route} accessibility`);
+      // A node axe flags but cannot decide ("incomplete") is reported, never
+      // silently dropped: it does not fail the suite, but it must stay visible,
+      // otherwise a real defect would hide inside "the engine was unsure".
+      const audit = await page.evaluate(async () => {
+        const result = await window.axe.run(document);
+        const pick = (item) =>
+          item.nodes.map((node) => ({
+            target: node.target,
+            review: node.any
+              .concat(node.all, node.none)
+              .filter((check) => check.result === 'incomplete')
+              .map((check) => check.id),
+            detail: node.failureSummary,
+          }));
+        return {
+          violations: result.violations.map((item) => ({
+            id: item.id,
+            impact: item.impact,
+            nodes: pick(item),
+          })),
+          needsReview: result.incomplete.map((item) => ({
+            id: item.id,
+            impact: item.impact,
+            nodes: pick(item),
+          })),
+        };
+      });
+      for (const item of audit.needsReview) {
+        needsReview.set(`${theme} / ${route} / ${item.id}`, item);
+      }
+      assert.deepEqual(audit.violations, [], `${theme} / ${route} accessibility`);
     }
   }
   assert.deepEqual(errors, [], 'all admin routes must render without JavaScript errors');
   assert.ok(!requests.includes('/build/done'), 'browser polling cannot acknowledge a deployment');
+  // Needs-review candidates do not fail the run, but they are printed so a
+  // human can read them; silence would be indistinguishable from "none found".
+  if (needsReview.size) {
+    console.log(`Accessibility needs review (${needsReview.size} rule/view, not failures):`);
+    for (const [where, item] of needsReview) {
+      const targets = item.nodes.map((node) => `${node.target.join(' ')} [${node.review.join(',')}]`);
+      console.log(`  ${where} (${item.impact || 'n/a'}): ${targets.join('; ')}`);
+    }
+  } else {
+    console.log('Accessibility needs review: none reported');
+  }
   console.log(
     'Local admin: authentication, editor/routes, media retry/cancel, polling cleanup and 13 pages × 2 themes accessibility passed',
   );
