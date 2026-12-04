@@ -128,10 +128,21 @@ async function checkBuildSnapshot() {
   if (!Number.isFinite(generated)) throw new Error(`invalid generatedAt ${snapshot.generatedAt}`);
   const ageHours = (Date.now() - generated) / 3600000;
   if (ageHours < -1) throw new Error(`generatedAt is in the future (${snapshot.generatedAt})`);
-  if (ageHours > config.maxBuildAgeHours)
-    throw new Error(`build is ${ageHours.toFixed(1)}h old (> ${config.maxBuildAgeHours}h)`);
   if (snapshot.gitSha && !/^[0-9a-f]{7,40}$/i.test(snapshot.gitSha))
     throw new Error(`invalid gitSha ${snapshot.gitSha}`);
+
+  const repo = process.env.GITHUB_REPO || process.env.GITHUB_REPOSITORY;
+  if (snapshot.gitSha && process.env.GITHUB_TOKEN && repo) {
+    const main = await githubRequest('/branches/main');
+    const headSha = main?.commit?.sha;
+    if (!headSha || !/^[0-9a-f]{40}$/i.test(headSha)) throw new Error('could not determine main HEAD SHA');
+    if (snapshot.gitSha.toLowerCase() !== headSha.toLowerCase())
+      throw new Error(`build gitSha ${snapshot.gitSha.slice(0, 7)} does not match main HEAD ${headSha.slice(0, 7)}`);
+    return `matches main HEAD ${headSha.slice(0, 7)}, age ${ageHours.toFixed(1)}h, media r${snapshot.mediaRevision ?? '?'}`;
+  }
+
+  if (ageHours > config.maxBuildAgeHours)
+    throw new Error(`build is ${ageHours.toFixed(1)}h old (> ${config.maxBuildAgeHours}h)`);
   return `age ${ageHours.toFixed(1)}h, media r${snapshot.mediaRevision ?? '?'}, ${String(snapshot.gitSha || '').slice(0, 7) || 'no sha'}`;
 }
 
