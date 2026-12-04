@@ -1,7 +1,7 @@
 {
   "name": "mosaic-ssg",
   "version": "1.0.0",
-  "description": "A pure static multimedia content sharing site \u2014 like Hexo but for photo & video posts",
+  "description": "A pure static multimedia content sharing site — like Hexo but for photo & video posts",
   "type": "module",
   "engines": {
     "node": ">=22"
@@ -11,6 +11,7 @@
     "build": "node scripts/generate.js && node scripts/generate-brand-assets.js && node scripts/minify.mjs",
     "serve": "npx serve dist",
     "check": "node scripts/check.mjs && node scripts/check-workflows.mjs && node scripts/check-wrangler-config.mjs && npm run validate && npm run test:unit && npm run test:site",
+    "setup:hooks": "node scripts/setup-hooks.mjs",
     "a11y:front": "node tests/a11y-front.mjs",
     "a11y:admin": "node tests/a11y-admin.mjs",
     "validate": "node scripts/validate-config.mjs",
