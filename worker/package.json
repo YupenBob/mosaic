@@ -13,7 +13,7 @@
     "@aws-sdk/s3-request-presigner": "^3.1167.0",
     "aws4fetch": "^1.0.20",
     "hono": "^4.13.18",
-    "jose": "^5.2.0",
+    "jose": "^6.2.13",
     "js-yaml": "^4.1.0"
   },
   "devDependencies": {

@@ -6,6 +6,9 @@
  *         config deep merge, media delete, taxonomy rename, upload limits.
  */
 import assert from 'node:assert/strict';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { ROOT } from '../scripts/lib/context.mjs';
 import app from '../worker/src/index.js';
 import { StatsDurableObject } from '../worker/src/stats-do.js';
 import { clientIp } from '../worker/src/auth.js';
@@ -337,6 +340,44 @@ await record('login (401 wrong / 200 correct + token)', async () => {
   const data = await ok.json();
   assert.ok(data.token);
   TOKEN = data.token;
+});
+
+// ── 2b. JWT round trip against the real jose runtime ──
+// The cookie/route smoke above proves the app wires auth correctly, but with
+// jose 6 (ESM-only, changed exports) the risk is in the token primitives
+// themselves. These three assertions hit them directly: a token issued by the
+// login route verifies, survives a second verify (deterministic payload), and
+// an expired token is rejected rather than accepted.
+await record('jwt round trip with jose (sign / verify / expired)', async () => {
+  // jose is a worker/ dependency and this test runs from the repository root,
+  // so resolve it from worker/node_modules instead of the root tree.
+  const { SignJWT, jwtVerify } = await import(
+    pathToFileURL(path.join(ROOT, 'worker/node_modules/jose/dist/webapi/index.js')).href
+  );
+  const key = new TextEncoder().encode(env().JWT_SECRET);
+  const issued = await new SignJWT({ role: 'admin' })
+    .setProtectedHeader({ alg: 'HS256' })
+    .setExpirationTime('1h')
+    .sign(key);
+  const { payload } = await jwtVerify(issued, key);
+  assert.equal(payload.role, 'admin', 'issued token carries the role claim');
+  assert.ok(payload.exp > Math.floor(Date.now() / 1000), 'issued token has a future expiry');
+
+  const loginBody = await (await call('/api/auth/login', { method: 'POST', body: { password: 'admin123' } })).json();
+  const viaRoute = await jwtVerify(loginBody.token, key);
+  assert.equal(viaRoute.payload.role, 'admin', 'token minted by the login route verifies with the same key');
+
+  const expired = await new SignJWT({ role: 'admin' })
+    .setProtectedHeader({ alg: 'HS256' })
+    .setExpirationTime(Math.floor(Date.now() / 1000) - 60)
+    .sign(key);
+  await assert.rejects(() => jwtVerify(expired, key), /expired/i, 'expired token is rejected, not accepted');
+
+  const wrongKey = await new SignJWT({ role: 'admin' })
+    .setProtectedHeader({ alg: 'HS256' })
+    .setExpirationTime('1h')
+    .sign(new TextEncoder().encode('not-the-secret'));
+  await assert.rejects(() => jwtVerify(wrongKey, key), 'token signed with another key is rejected');
 });
 
 // ── 3. Fail-closed: missing JWT_SECRET → 503 ──
