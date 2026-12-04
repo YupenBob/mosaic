@@ -4,9 +4,9 @@ Status: catalogued, intentionally not asserted yet. Behavior facts live in
 `docs/qa/behaviors.json` (regenerate via `node scripts/qa/merge-catalog.mjs`); this page
 is curated and updated when an item moves to pass.
 
-Total: **81** blocked / 344 cataloged behaviors.
+Total: **63** blocked / 344 cataloged behaviors.
 
-## admin (44)
+## admin (26)
 
 | ID | Behavior | Unblock condition / decision |
 | --- | --- | --- |
@@ -29,24 +29,6 @@ Total: **81** blocked / 344 cataloged behaviors.
 | AD-50 | Cleanup dry-run POST | Cleanup dry-run POST |
 | AD-56 | Session expiry no infinite spinner | Session expiry no infinite spinner |
 | AD-58 | Post publish success toast | Post publish success toast |
-| ADR-06 | Draft body and slug payload | Draft body and slug payload |
-| ADR-07 | Draft category and tags payload | Draft category and tags payload |
-| ADR-08 | Publish new post and success toast | Publish new post and success toast |
-| ADR-10 | Editor reload guard | Editor reload guard |
-| ADR-12 | Command palette filters and navigates | Command palette filters and navigates |
-| ADR-16 | Posts sort and pagination | Posts sort and pagination |
-| ADR-21 | Draft preview and publish success UI | Draft preview and publish success UI |
-| ADR-23 | Library delete typed confirmation | Library delete typed confirmation |
-| ADR-24 | Upload progress | Upload progress |
-| ADR-25 | Upload fallback | Upload fallback |
-| ADR-26 | Library upload job retry and cancel | Library upload job retry and cancel |
-| ADR-29 | Rename category and tag | Rename category and tag |
-| ADR-30 | Delete taxonomy with confirmation | Delete taxonomy with confirmation |
-| ADR-36 | Enhancement toggle and dirty guard | Enhancement toggle and dirty guard |
-| ADR-40 | Build progress polling and cancel | Build progress polling and cancel |
-| ADR-47 | Task badge counts update | Task badge counts update |
-| ADR-56 | Session expiry no infinite spinner | Session expiry no infinite spinner |
-| ADR-58 | Post publish success toast | Post publish success toast |
 | ADX-08 | Publish success and reset | POST and navigation verified; success toast and all requested reset state not independently asserted. |
 | ADX-16 | Posts pagination and sort | Design gap: posts list renders all rows and sorts locally; no server pagination/sort request. Tracked in docs/qa/round-10-decisions.md |
 | ADX-23 | Library delete and orphan cover | Usage warning, DELETE force query and removal exercised; typed confirmation absent, orphan cover untested. |
