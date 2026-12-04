@@ -15,7 +15,7 @@ export const COMPATIBILITY_DATE = '2024-04-01';
 export const ADMIN_COMPATIBILITY_DATE = '2025-06-01';
 
 /** Exact wrangler version used in CI (`npm exec --prefix worker -- wrangler`). */
-export const WRANGLER_VERSION = '3.114.17';
+export const WRANGLER_VERSION = '4.160.1';
 
 /**
  * Backoff between Pages deploy attempts, in milliseconds. The pipeline makes
