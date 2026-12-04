@@ -519,12 +519,7 @@ const PUBLIC_MEDIA_ROOTS = new Set(['processed', 'originals']);
 export async function serveMediaRoot(c) {
   const key = decodeURIComponent(new URL(c.req.url).pathname.replace(/^\/+/, ''));
   const segments = key.split('/');
-  if (
-    segments.length < 2 ||
-    !PUBLIC_MEDIA_ROOTS.has(segments[0]) ||
-    key.includes('..') ||
-    key.includes('\\')
-  ) {
+  if (segments.length < 2 || !PUBLIC_MEDIA_ROOTS.has(segments[0]) || key.includes('..') || key.includes('\\')) {
     return c.json({ error: 'File not found', code: 'NOT_FOUND' }, 404);
   }
   try {

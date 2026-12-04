@@ -1207,7 +1207,6 @@ await record('media domain: traversal and odd paths refused', async () => {
   }
 });
 
-
 globalThis.fetch = realFetch;
 console.log(results.map((r) => `  ${r}`).join('\n'));
 console.log(`\nWorker smoke: ${passed} groups passed`);
