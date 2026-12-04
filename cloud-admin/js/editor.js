@@ -599,8 +599,11 @@ export default async function renderEditor(signal) {
                   <small>${t('editor.keepSourceUploadHint')}</small>
                 </span>
               </label>
-              <div class="upload-zone" id="upload-zone" role="button" tabindex="0" aria-label="${t('editor.upload')}">
-                <i class="ri-upload-cloud-2-line"></i>
+              <!-- No aria-label here: the zone's own text is its accessible name.
+                   A fixed label that omits the visible hint trips axe
+                   label-content-name-mismatch. -->
+              <div class="upload-zone" id="upload-zone" role="button" tabindex="0">
+                <i class="ri-upload-cloud-2-line" aria-hidden="true"></i>
                 <p>${t('editor.uploadHint')}</p>
                 <p class="upload-zone-hint">${t('editor.uploadHintSub')}</p>
                 <input type="file" id="editor-media-input" multiple accept="image/*,video/*,audio/*" style="display:none" />

@@ -57,29 +57,46 @@ function renderStatusChip() {
   if (label) label.textContent = text;
 }
 
+// The build nav link carries a fixed aria-label ("上线"/"Going live"), so a
+// visible count badge inside it is text that the accessible name does not
+// include (axe label-content-name-mismatch). Keep the label in sync with the
+// badge and hide the count from assistive technology.
+function setBuildBadge(count) {
+  const badge = document.getElementById('nav-build-badge');
+  const link = document.querySelector('a[data-page="build"]');
+  if (badge) {
+    if (count > 0) {
+      badge.textContent = String(count);
+      badge.style.display = '';
+      badge.setAttribute('aria-hidden', 'true');
+    } else {
+      badge.textContent = '';
+      badge.style.display = 'none';
+    }
+  }
+  if (link) {
+    const label = t('nav.build');
+    link.setAttribute('aria-label', count > 0 ? `${label} — ${count}` : label);
+  }
+}
+
 export function showDirtyBanner(count, last) {
   dirtyInfo = { count, last };
   renderStatusChip();
-  const badge = document.getElementById('nav-build-badge');
-  if (badge) {
-    badge.textContent = count;
-    badge.style.display = '';
-  }
+  setBuildBadge(count);
 }
 
 export function hideDirtyBanner() {
   dirtyInfo = null;
   renderStatusChip();
-  const badge = document.getElementById('nav-build-badge');
-  if (badge) badge.style.display = 'none';
+  setBuildBadge(0);
 }
 
 function showBuildingBanner(run) {
   buildRunning = true;
   currentBuildRun = run || null;
   renderStatusChip();
-  const badge = document.getElementById('nav-build-badge');
-  if (badge) badge.style.display = 'none';
+  setBuildBadge(0);
 }
 
 /** Clear every piece of global chrome (logout / auth expiry). */
@@ -89,8 +106,7 @@ export function resetStatusChrome() {
   buildRunning = false;
   currentBuildRun = null;
   renderStatusChip();
-  const badge = document.getElementById('nav-build-badge');
-  if (badge) badge.style.display = 'none';
+  setBuildBadge(0);
 }
 
 /** Refresh the status chip from `/api/dirty` (also used by save handlers). */
