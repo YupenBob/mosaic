@@ -501,6 +501,42 @@ function serveObject(obj, range, cacheControl) {
   return new Response(obj.body, { status: 200, headers });
 }
 
+// Public media-domain guard.
+//
+// The media host (mosaic-media) is reachable two ways: bound straight to the R2
+// bucket, or through this Worker. Only the Worker path can apply the site-data
+// whitelist enforced by serveMediaFile. This handler is what a Worker-bound
+// media domain calls, and it reproduces the *public URL shape* the straight-to-
+// R2 binding already serves, so switching the domain to the Worker changes no
+// visitor-facing URL while closing every non-media key.
+//
+// Reachable namespaces are exactly processed/ and originals/. Everything else
+// under the bucket root — site-data/, previews/, drafts/, assets/ — is refused
+// here even though the API routes can read some of it on behalf of an authorized
+// caller.
+const PUBLIC_MEDIA_ROOTS = new Set(['processed', 'originals']);
+
+export async function serveMediaRoot(c) {
+  const key = decodeURIComponent(new URL(c.req.url).pathname.replace(/^\/+/, ''));
+  const segments = key.split('/');
+  if (
+    segments.length < 2 ||
+    !PUBLIC_MEDIA_ROOTS.has(segments[0]) ||
+    key.includes('..') ||
+    key.includes('\\')
+  ) {
+    return c.json({ error: 'File not found', code: 'NOT_FOUND' }, 404);
+  }
+  try {
+    const range = requestRange(c);
+    const obj = await c.env.MEDIA.get(key, rangeOption(range));
+    if (!obj) return c.json({ error: 'File not found', code: 'NOT_FOUND' }, 404);
+    return serveObject(obj, range, 'public, max-age=31536000');
+  } catch (e) {
+    return c.json({ error: e.message, code: 'R2_ERROR' }, 502);
+  }
+}
+
 // Serve an object by its manifest key when no public media domain is configured.
 // Only processed/originals namespaces are reachable; arbitrary keys are rejected.
 export async function serveMediaObject(c) {

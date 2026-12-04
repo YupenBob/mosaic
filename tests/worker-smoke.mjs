@@ -1155,7 +1155,60 @@ await record('GET /api/dirty (count state)', async () => {
   assert.ok(Number.isInteger(r.count) && r.count >= 0);
 });
 
+// ── Public media-domain guard ──
+// When the media host is bound to the Worker instead of straight to R2, these
+// are the URLs visitors hit. Media namespaces must keep working unchanged while
+// every non-media bucket key (site-data, previews, drafts, assets) is refused.
+await record('media domain: processed assets stay public', async () => {
+  const key = 'processed/alpha/images/one.jpg';
+  store.set(key, 'jpeg-bytes');
+  const res = await call(`/${key}`);
+  // The mock R2 object has no body stream; a served hit is a 200 with the
+  // object's content type, which is what proves the guard let it through.
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get('content-type'), 'application/json');
+  assert.equal(res.headers.get('cache-control'), 'public, max-age=31536000');
+});
+
+await record('media domain: served hit carries permissive CORS', async () => {
+  const key = 'processed/alpha/images/one.jpg';
+  store.set(key, 'jpeg-bytes');
+  const res = await call(`/${key}`);
+  // hls.js and image XHR need this; R2's own edge sometimes drops it.
+  assert.equal(res.headers.get('access-control-allow-origin'), '*');
+});
+
+await record('media domain: originals stay public', async () => {
+  const key = 'originals/alpha/videos/clip.mp4';
+  store.set(key, 'mp4-bytes');
+  assert.equal((await call(`/${key}`)).status, 200);
+});
+
+await record('media domain: site-data is refused over HTTP', async () => {
+  for (const file of ['posts-index.json', 'media-manifest.json', 'media-v2-migration.json']) {
+    store.set(`site-data/${file}`, '{"secret":true}');
+    const res = await call(`/site-data/${file}`);
+    assert.equal(res.status, 404, `${file} must not be publicly readable`);
+    assert.notEqual(await res.text(), '{"secret":true}');
+  }
+});
+
+await record('media domain: other reserved namespaces refused', async () => {
+  for (const key of ['previews/alpha/x.json', 'drafts/alpha/x.md', 'assets/ast_1/clip.mp4']) {
+    store.set(key, 'internal');
+    assert.equal((await call(`/${key}`)).status, 404, `${key} must not be publicly readable`);
+  }
+});
+
+await record('media domain: traversal and odd paths refused', async () => {
+  for (const path of ['/processed/../site-data/posts-index.json', '/processed/a%2F..%2Fb', '/processed/']) {
+    const res = await call(path);
+    assert.equal(res.status, 404, `${path} must be refused`);
+  }
+});
+
+
 globalThis.fetch = realFetch;
 console.log(results.map((r) => `  ${r}`).join('\n'));
 console.log(`\nWorker smoke: ${passed} groups passed`);
-if (passed < 51) process.exit(1);
+if (passed < 58) process.exit(1);
