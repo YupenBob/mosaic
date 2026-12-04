@@ -135,7 +135,10 @@
               data-i18n-aria="account.menu"
               aria-label="账户菜单"
             >
-              <span class="account-avatar" id="account-avatar">M</span>
+              <!-- The avatar initial sits inside a button whose accessible name is
+                   "账户菜单"; visible text the name omits trips axe
+                   label-content-name-mismatch, so it is decorative here. -->
+              <span class="account-avatar" id="account-avatar" aria-hidden="true">M</span>
             </button>
             <div class="account-menu" id="account-menu" role="menu" hidden>
               <div class="account-menu-head">
