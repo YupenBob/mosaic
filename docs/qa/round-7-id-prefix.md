@@ -20,3 +20,21 @@ The 18 duplicates were removed from `docs/qa/backlog.md`. What remains:
 the merge script has no id-normalisation. Renumbering round 7's catalog to reuse
 the `AD-*` ids would be the real fix; that is backlog work, because it changes
 generated artifacts.
+
+## Backlog: renumber round 7's catalog
+
+Recorded 2026-12-04, deliberately not started. Only `docs/qa/backlog.md` was
+curated; the catalog itself still carries the double numbering.
+
+The work, when someone takes it:
+
+1. Rename the 30 `ADR-*` ids in `qa/reports/round-7/admin/catalog.json` to the
+   `AD-*` ids they continue — except ADR-50, which describes a different
+   behavior and needs a free id of its own.
+2. Re-key the `ADR-17`, `ADR-39`, `ADR-43` entries in
+   `docs/qa/status-overrides.json` to their new ids, or the curated statuses are
+   silently dropped by the override step.
+3. Re-run `node scripts/qa/merge-catalog.mjs` and confirm the total drops from
+   344 to 314 cataloged behaviors and no title conflicts appear.
+4. Add a guard so a round that starts a new id prefix fails the merge instead of
+   silently double-counting.
