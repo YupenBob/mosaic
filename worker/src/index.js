@@ -10,6 +10,7 @@ import { DEFAULT_ALLOWED_ORIGINS, isPublicPath } from './shared.js';
 import { registerHealth } from './routes/health.js';
 import { registerStatsPublic, registerStatsProtected } from './routes/stats.js';
 import { registerMediaPublic, registerMediaProtected } from './routes/media.js';
+import { serveMediaRoot } from './r2.js';
 import { registerAssets, registerAssetsPublic } from './routes/assets.js';
 import { registerDrafts } from './routes/drafts.js';
 import { registerPreviewProtected, registerPreviewPublic } from './routes/preview.js';
@@ -104,6 +105,16 @@ registerConfig(app);
 registerTaxonomy(app);
 registerAdmin(app);
 registerMediaJobs(app);
+
+// Public media-domain guard: only reached when the media host is bound to this
+// Worker rather than straight to R2. Serves the same /processed/… and
+// /originals/… URLs and refuses every other bucket key.
+app.use('*', async (c, next) => {
+  const { pathname } = new URL(c.req.url);
+  if (c.req.method !== 'GET' && c.req.method !== 'HEAD') return next();
+  if (!/^\/(processed|originals)\//.test(pathname)) return next();
+  return serveMediaRoot(c);
+});
 
 // 404
 app.all('*', (c) => c.json({ error: 'Not found', code: 'NOT_FOUND' }, 404));
