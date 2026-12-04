@@ -18,6 +18,7 @@
   --color-accent-solid: #4361ee; /* white-on-accent buttons (WCAG AA) */
   --color-accent-solid-hover: #3651d4; /* white-on-accent hover (WCAG AA) */
   --color-accent-soft: rgba(67, 97, 238, 0.1);
+  --color-accent-on-soft: #4054d4; /* >= 4.5:1 on accent-soft over bg (WCAG AA) */
   --color-success: #1a7f37; /* >= 4.5:1 on success-soft (WCAG AA) */
   --color-success-soft: rgba(52, 199, 89, 0.12);
   --color-warning: #ff9f0a;
@@ -103,6 +104,7 @@
   --color-accent-solid: #4361ee; /* white-on-accent buttons (WCAG AA) */
   --color-accent-solid-hover: #3651d4; /* white-on-accent hover (WCAG AA) */
   --color-accent-soft: rgba(94, 123, 255, 0.16);
+  --color-accent-on-soft: #93a7ff; /* >= 4.5:1 on accent-soft over dark bg (WCAG AA) */
   --color-success: #30d158;
   --color-success-soft: rgba(48, 209, 88, 0.16);
   --color-warning: #ffd60a;
@@ -663,7 +665,7 @@ textarea {
   height: 26px;
   border-radius: 50%;
   background: var(--color-accent-soft);
-  color: var(--color-accent);
+  color: var(--color-accent-on-soft);
   font-size: 12px;
   font-weight: 700;
 }
@@ -871,7 +873,8 @@ textarea {
   align-items: center;
   justify-content: center;
   background: var(--color-warning);
-  color: #fff;
+  /* White on the amber warning fill is 2.06:1; near-black is 10.22:1. */
+  color: #1c1c1e;
   font-size: 10px;
   font-weight: 700;
   border-radius: 9px;
@@ -5447,7 +5450,8 @@ body.sidebar-collapsed .nav-badge {
   padding: 0 5px;
   border-radius: 999px;
   background: var(--color-warning);
-  color: #fff;
+  /* Same fill as the nav badge: near-black, not white (see .nav-badge). */
+  color: #1c1c1e;
   font-size: 10.5px;
   text-align: center;
 }
