@@ -5,9 +5,13 @@
 import { themes as themesApi } from '../src/api.js';
 import { escHtml, toast, emptyState } from './ui.js?v=1';
 
-function optionField(key, option, value) {
-  const id = `theme-${key}`;
-  const label = `<label class="field" for="${id}"><span>${escHtml(option.label || key)}</span>`;
+function optionField(themeId, key, option, value) {
+  // The id is scoped by theme: every theme card renders its own controls, and
+  // two cards sharing an id makes the second control point at the first card's
+  // label (axe duplicate-id-aria).
+  const id = `theme-${themeId}-${key}`;
+  const labelText = escHtml(option.label || key);
+  const label = `<label class="field" for="${id}"><span>${labelText}</span>`;
   if (option.type === 'boolean')
     return `<label class="theme-switch"><input type="checkbox" id="${id}" data-option="${escHtml(key)}" ${value ? 'checked' : ''}/> <span>${escHtml(option.label || key)}</span>${option.description ? `<small class="field-hint">${escHtml(option.description)}</small>` : ''}</label>`;
   let control;
@@ -24,7 +28,14 @@ function optionField(key, option, value) {
     control = `<input type="number" id="${id}" data-option="${escHtml(key)}" value="${escHtml(value ?? option.default ?? '')}" />`;
   else
     control = `<input type="text" id="${id}" data-option="${escHtml(key)}" value="${escHtml(value ?? option.default ?? '')}" />`;
-  return `${label}${control}${option.description ? `<small class="field-hint">${escHtml(option.description)}</small>` : ''}</label>`;
+  // A control may sit inside the wrapping <label> AND be named by the inner
+  // <label for>. Two names make assistive tech pick one unpredictably, so the
+  // visible label owns the name and the input is tied to it by id alone.
+  const named = control.replace(
+    /^<(select|input)([^>]*)>/,
+    (_, tag, attrs) => `<${tag}${attrs.replace(/\s+id="[^"]*"/, '')} id="${id}" aria-label="${labelText}">`,
+  );
+  return `${label}${named}${option.description ? `<small class="field-hint">${escHtml(option.description)}</small>` : ''}</label>`;
 }
 
 export default async function renderThemes(signal) {
@@ -64,7 +75,9 @@ export default async function renderThemes(signal) {
                       <p class="theme-desc">${escHtml(theme.description || '')}</p>
                       <div class="theme-options">
                         ${Object.entries(theme.options || {})
-                          .map(([key, option]) => optionField(key, option, theme.values?.[key] ?? option.default))
+                          .map(([key, option]) =>
+                            optionField(theme.id, key, option, theme.values?.[key] ?? option.default),
+                          )
                           .join('')}
                       </div>
                       <button type="button" class="btn btn-primary btn-sm" data-apply-theme="${escHtml(theme.id)}">${theme.current ? '保存选项' : '使用这个主题'}</button>
