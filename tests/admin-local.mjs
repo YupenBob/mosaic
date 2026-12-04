@@ -389,6 +389,13 @@ try {
           id: item.id,
           impact: item.impact,
           targets: item.nodes.map((node) => node.target),
+          // Only real cost is asserted: nodes axe marks as needing review are
+          // candidates the engine cannot decide itself, and newer engines add
+          // them to rules that used to report nothing.
+          needsReview: item.nodes.filter((node) =>
+            node.any.concat(node.all, node.none).some((check) => check.result === 'incomplete'),
+          ).length,
+          detail: item.nodes.map((node) => node.failureSummary),
         })),
       );
       assert.deepEqual(violations, [], `${theme} / ${route} accessibility`);

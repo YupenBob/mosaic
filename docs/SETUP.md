@@ -7,6 +7,7 @@
 ```bash
 npm ci
 npm ci --prefix worker
+npm run setup:hooks   # 启用提交署名 hook（见下）
 npm run check
 npm run lint
 npm run format:check
@@ -23,6 +24,29 @@ npm run test:admin:local
 ```
 
 媒体集成测试用本地 FFmpeg 与合成样本，运行 `npm run test:media`，不上传任何对象。Worker 本地开发在 `worker/` 执行 `npm run dev`；默认离线检查不自动加载 `.dev.vars`。
+
+### 提交署名 hook
+
+CloverCloud、CloverTools 与 Mosaic 三个仓库共用一套约定：不建独立 GitHub 身份，改用署名标签区分是谁做的。约束落在 `scripts/git-hooks/commit-msg`，它会把 `TAG`（本仓库为 `[mosaic]`）追加到每条 commit message 末尾。
+
+新克隆后执行一次：
+
+```bash
+npm run setup:hooks
+```
+
+它只做一件事：把 `core.hooksPath` 指向 `scripts/git-hooks`，可重复执行。没有放进 `postinstall`——CI 为构建装依赖时并不提交，从安装步骤悄悄改仓库配置不该发生。
+
+hook 的行为：
+
+- 没有标签时，在 message 末尾追加一个空行和 `TAG`；
+- 已经带 `TAG` 时不动，不会重复；
+- `Merge` / `Revert` / `squashed` 开头的 message 直接跳过，避免改坏生成的主旨行；
+- 空 message 不动，留给 git 自己报错。
+
+标签是**追加**而不是拒绝提交：因为缺一个词就拦下提交，只会把人推向 `--no-verify`，那会连所有 hook 一起关掉。
+
+三个仓库的 hook 除 `TAG` 一行外逐字相同，改动时请保持一致。
 
 ## Cloudflare 与 GitHub
 
